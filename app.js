@@ -1567,10 +1567,60 @@ document.getElementById('inspire-add-btn').addEventListener('click', () => {
   navigateTo('ideas');
 });
 
+// ── IDEA IMAGES / DECK LINKS ───────────────────────────
+let ideaImageData = null;   // data-URL of the image currently in the idea form
+
+const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '';
+const escAttr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+const ideaThumbHTML = (image) => image
+  ? `<img class="idea-thumb-img" src="${escAttr(image)}" alt="">`
+  : `<img class="idea-thumb-logo" src="cow-head-white.png" alt="">`;
+
+function setIdeaImage(dataUrl) {
+  ideaImageData = dataUrl || null;
+  const prev = document.getElementById('idea-image-preview');
+  const rm   = document.getElementById('idea-image-remove');
+  if (prev) prev.innerHTML = ideaThumbHTML(ideaImageData);
+  if (rm)   rm.hidden = !ideaImageData;
+}
+
+// Shrink the picked image so it stays small enough to store with the idea
+function resizeImageFile(file, maxSize = 900, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width  = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+document.getElementById('idea-image-input')?.addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { setIdeaImage(await resizeImageFile(file)); }
+  catch { showToast('Could not read that image', 'error'); }
+  e.target.value = '';
+});
+document.getElementById('idea-image-remove')?.addEventListener('click', () => setIdeaImage(null));
+
 document.getElementById('new-idea-btn').addEventListener('click', () => {
   document.getElementById('idea-modal-title').textContent = 'New Idea';
   document.getElementById('idea-form').reset();
   document.getElementById('idea-form').dataset.editId = '';
+  setIdeaImage(null);
   openModal('idea-modal');
 });
 
@@ -1585,6 +1635,12 @@ document.getElementById('idea-form').addEventListener('submit', (e) => {
     notes: document.getElementById('idea-notes').value.trim(),
     created_at: new Date().toISOString().slice(0, 10),
     source: 'Manual',
+    image: ideaImageData || null,
+    deck_url: (() => {
+      let u = document.getElementById('idea-deck').value.trim();
+      if (u && !/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+      return safeUrl(u) || null;
+    })(),
   };
   if (editId) {
     const prev = DB.ideas.find(x => x.id === editId);
@@ -1616,6 +1672,7 @@ function renderIdeas() {
 
   grid.innerHTML = DB.ideas.map(idea => `
     <div class="idea-card" data-id="${idea.id}">
+      <div class="idea-thumb">${ideaThumbHTML(idea.image)}</div>
       <div style="display:flex;justify-content:space-between;align-items:flex-start;">
         ${typeBadge(idea.type)}
         <span style="font-size:0.75rem;color:var(--text-muted);">${formatDate(idea.created_at)}</span>
@@ -1623,6 +1680,7 @@ function renderIdeas() {
       <div class="idea-card-title">${idea.name}</div>
       ${idea.venue ? `<div class="idea-card-meta">📍 ${idea.venue}</div>` : ''}
       ${idea.notes ? `<div class="idea-card-notes">${idea.notes}</div>` : ''}
+      ${safeUrl(idea.deck_url) ? `<a class="idea-deck-link" href="${escAttr(safeUrl(idea.deck_url))}" target="_blank" rel="noopener noreferrer">📎 View deck</a>` : ''}
       <div class="idea-card-actions">
         <button class="btn btn-outline btn-sm idea-to-lead" data-id="${idea.id}">→ Lead</button>
         <button class="btn btn-outline btn-sm idea-to-project" data-id="${idea.id}">→ Project</button>
@@ -1672,6 +1730,8 @@ function renderIdeas() {
     document.getElementById('idea-type').value  = idea.type || '';
     document.getElementById('idea-venue').value = idea.venue || '';
     document.getElementById('idea-notes').value = idea.notes || '';
+    document.getElementById('idea-deck').value  = idea.deck_url || '';
+    setIdeaImage(idea.image || null);
     document.getElementById('idea-form').dataset.editId = id;
     document.getElementById('idea-modal-title').textContent = 'Edit Idea';
     openModal('idea-modal');
@@ -1682,7 +1742,7 @@ function renderIdeas() {
   grid.querySelectorAll('.idea-card').forEach(card => {
     card.style.cursor = 'pointer';
     card.addEventListener('click', (e) => {
-      if (e.target.closest('.idea-card-actions')) return;
+      if (e.target.closest('.idea-card-actions, a')) return;
       openIdeaEditor(card.dataset.id);
     });
   });
@@ -1716,7 +1776,7 @@ document.addEventListener('click', (e) => {
 });
 
 const fabActions = {
-  'fab-new-idea':  () => { navigateTo('ideas'); document.getElementById('idea-form').reset(); document.getElementById('idea-form').dataset.editId = ''; document.getElementById('idea-modal-title').textContent = 'New Idea'; openModal('idea-modal'); },
+  'fab-new-idea':  () => { navigateTo('ideas'); document.getElementById('idea-form').reset(); document.getElementById('idea-form').dataset.editId = ''; setIdeaImage(null); document.getElementById('idea-modal-title').textContent = 'New Idea'; openModal('idea-modal'); },
   'fab-new-lead':  () => { navigateTo('leads'); document.getElementById('lead-form').reset(); updateProbabilityDisplay(50); document.getElementById('lead-form').dataset.editId = ''; document.getElementById('lead-modal-title').textContent = 'New Lead'; openModal('lead-modal'); },
 };
 

@@ -3161,3 +3161,35 @@ html, body {
   text-align: right;
   letter-spacing: 0.01em;
 }
+
+
+/* ── Idea images & deck links ───────────────────── */
+.idea-thumb {
+  margin: -1.25rem -1.25rem 0.5rem;
+  height: 140px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow: hidden;
+  background: var(--ub-purple);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.idea-thumb img.idea-thumb-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.idea-thumb img.idea-thumb-logo { width: 34%; height: auto; max-height: 70%; object-fit: contain; display: block; opacity: 0.95; }
+.idea-deck-link {
+  display: inline-flex; align-items: center; gap: 0.3rem;
+  font-size: 0.75rem; font-weight: 600;
+  color: var(--ub-purple); text-decoration: none; margin-top: 0.25rem;
+}
+.idea-deck-link:hover { text-decoration: underline; }
+
+.idea-image-field { display: flex; align-items: center; gap: 0.75rem; }
+.idea-image-preview {
+  width: 96px; height: 72px; flex-shrink: 0;
+  border-radius: var(--radius-lg); overflow: hidden;
+  background: var(--ub-purple);
+  display: flex; align-items: center; justify-content: center;
+}
+.idea-image-preview img.idea-thumb-img { width: 100%; height: 100%; object-fit: cover; }
+.idea-image-preview img.idea-thumb-logo { width: 38%; height: auto; opacity: 0.95; }
+.idea-image-buttons { display: flex; gap: 0.5rem; align-items: center; }
