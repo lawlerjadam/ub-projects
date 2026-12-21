@@ -5,8 +5,8 @@
 
 // ── CONFIG ────────────────────────────────────────────
 // Replace these with your actual Supabase project URL and anon key
-const SUPABASE_URL  = 'https://wpllvyjjvwssqxplztsj.supabase.co';
-const SUPABASE_ANON = 'sb_publishable_aRcisrW-iYogmuQhktDhtQ_yMhhNW1K';
+const SUPABASE_URL  = 'https://hmfohbelrzjfbaelqgcg.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_eKPmcBpMziL4yZ_o1atvRA_J8ubCWR3';
 
 const { createClient } = supabase;
 // ── FX RATES (GBP base, fetched once on load) ─────────
