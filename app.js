@@ -1587,6 +1587,8 @@ document.getElementById('idea-form').addEventListener('submit', (e) => {
     source: 'Manual',
   };
   if (editId) {
+    const prev = DB.ideas.find(x => x.id === editId);
+    if (prev) { record.created_at = prev.created_at || record.created_at; record.source = prev.source || record.source; }
     const i = DB.ideas.findIndex(x => x.id === editId);
     if (i > -1) DB.ideas[i] = record;
   } else {
@@ -1624,6 +1626,7 @@ function renderIdeas() {
       <div class="idea-card-actions">
         <button class="btn btn-outline btn-sm idea-to-lead" data-id="${idea.id}">→ Lead</button>
         <button class="btn btn-outline btn-sm idea-to-project" data-id="${idea.id}">→ Project</button>
+        <button class="btn btn-ghost btn-sm idea-edit" data-id="${idea.id}" style="flex:0;" title="Edit idea">✎</button>
         <button class="btn btn-ghost btn-sm idea-delete" data-id="${idea.id}" style="flex:0;">✕</button>
       </div>
     </div>
@@ -1659,6 +1662,28 @@ function renderIdeas() {
       document.getElementById('project-form').dataset.editId = '';
       openModal('project-modal');
       navigateTo('projects');
+    });
+  });
+
+  const openIdeaEditor = (id) => {
+    const idea = DB.ideas.find(x => x.id === id);
+    if (!idea) return;
+    document.getElementById('idea-name').value  = idea.name || '';
+    document.getElementById('idea-type').value  = idea.type || '';
+    document.getElementById('idea-venue').value = idea.venue || '';
+    document.getElementById('idea-notes').value = idea.notes || '';
+    document.getElementById('idea-form').dataset.editId = id;
+    document.getElementById('idea-modal-title').textContent = 'Edit Idea';
+    openModal('idea-modal');
+  };
+  grid.querySelectorAll('.idea-edit').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); openIdeaEditor(btn.dataset.id); });
+  });
+  grid.querySelectorAll('.idea-card').forEach(card => {
+    card.style.cursor = 'pointer';
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.idea-card-actions')) return;
+      openIdeaEditor(card.dataset.id);
     });
   });
 
