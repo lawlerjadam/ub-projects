@@ -66,219 +66,6 @@ let activeCompanyId   = null;
 let activeProjectId   = null;
 let activeDrawerTab   = 'brief';
 
-// ── SEED DATA ─────────────────────────────────────────
-const SEED = {
-  leads: [
-    {
-      id: 'lead-1', name: 'The Last Light of Alba', type: 'Theatre',
-      venue: 'Traverse Theatre, Edinburgh', contact: 'Flora Dunbar',
-      value: 42000, currency: 'GBP', stage: 'Negotiation', probability: 70,
-      source: 'Edinburgh Festivals Office', created_at: '2026-08-10',
-      notes: 'Scottish touring production. Traverse keen to co-produce. Arts Council Scotland interest flagged.'
-    },
-    {
-      id: 'lead-2', name: 'Midnight Carnival', type: 'Festival',
-      venue: 'Underbelly, George Square, Edinburgh', contact: 'Jamie Carmichael',
-      value: 185000, currency: 'GBP', stage: 'Confirmed', probability: 95,
-      source: 'Internal — Edinburgh Fringe programme', created_at: '2026-07-22',
-      notes: 'Multi-venue late-night circus programme. Running Aug 2027. Headliner TBC.'
-    },
-    {
-      id: 'lead-3', name: 'Peckham Pulse', type: 'Live Event',
-      venue: 'Bussey Building, Peckham, London', contact: 'Dara Osei',
-      value: 28500, currency: 'GBP', stage: 'Proposal', probability: 40,
-      source: 'Inbound – venue referral', created_at: '2026-09-01',
-      notes: '3-night immersive music event. South London community arts focus.'
-    },
-    {
-      id: 'lead-4', name: 'The Moth & The Flame', type: 'Theatre',
-      venue: 'Brighton Dome, Brighton', contact: 'Cressida Howell',
-      value: 67000, currency: 'GBP', stage: 'Enquiry', probability: 20,
-      source: 'Producer network — SXSW London showcase', created_at: '2026-09-15',
-      notes: 'New writing from Oran Mor. Brighton transfer of sold-out Glasgow run.'
-    },
-    {
-      id: 'lead-5', name: 'Silk Road Stories', type: 'Cultural Experience',
-      venue: 'Barbican Centre, London', contact: 'Mei-Lin Zhao',
-      value: 210000, currency: 'GBP', stage: 'Negotiation', probability: 75,
-      source: 'Arts Council England strategic touring', created_at: '2026-08-28',
-      notes: 'Multi-disciplinary cultural programme touring UK/EU 2027–28. Partnership with Barbican and HOME Manchester.'
-    },
-    {
-      id: 'lead-6', name: 'Northern Stage Grand Tour', type: 'Tour',
-      venue: 'Multiple — Newcastle, Leeds, Hull, Sheffield', contact: 'Patrick Whitley',
-      value: 95000, currency: 'GBP', stage: 'Proposal', probability: 50,
-      source: 'Northern Stage partnership', created_at: '2026-09-08',
-      notes: 'Four-city regional tour of Northern Stage co-production. Levelling Up arts fund application in progress.'
-    },
-    {
-      id: 'lead-7', name: 'VAULT Festival 2028', type: 'Festival',
-      venue: 'The Vaults, Waterloo, London', contact: 'Simone Archer',
-      value: 320000, currency: 'GBP', stage: 'Enquiry', probability: 25,
-      source: 'Industry — VAULT closing night 2026', created_at: '2026-09-18',
-      notes: 'Underbelly approached to take on GM/production oversight for 2028 edition. Decision pending internal review.'
-    },
-    {
-      id: 'lead-8', name: 'Americana Roadhouse', type: 'Live Event',
-      venue: 'Nashville, TN / Brooklyn Bowl, Las Vegas', contact: 'Billy Ray Tanner',
-      value: 145000, currency: 'USD', stage: 'Enquiry', probability: 15,
-      source: 'US agent — William Morris Nashville', created_at: '2026-09-20',
-      notes: 'US country/Americana touring package. Early-stage conversations with WME.'
-    },
-  ],
-
-  proposals: [
-    {
-      id: 'prop-1', title: 'General Management — Silk Road Stories',
-      client: 'Barbican Centre / HOME Manchester', lead_id: 'lead-5',
-      status: 'Sent', sent_date: '2026-09-10',
-      intro: 'Underbelly is delighted to present this proposal for General Management services on Silk Road Stories, a landmark multi-disciplinary production touring the United Kingdom and Europe in 2027–28. With extensive experience delivering large-scale cultural events from Edinburgh to the West End and beyond, we are uniquely placed to provide strategic, financial and logistical leadership for this project.',
-      phases: [
-        { name: 'Development & Planning', fee: 18000 },
-        { name: 'Pre-Production', fee: 35000 },
-        { name: 'Production & Touring', fee: 48000 },
-        { name: 'Wrap & Reconciliation', fee: 9000 },
-      ],
-      investment_notes: 'All fees are exclusive of VAT at the prevailing rate. Payment is structured across phases, invoiced at the commencement of each. Disbursements and expenses are invoiced separately at cost plus 10% admin. Travel and accommodation for Underbelly staff are not included.',
-    },
-    {
-      id: 'prop-2', title: 'Production Services — Midnight Carnival',
-      client: 'Edinburgh Festival Fringe Society', lead_id: 'lead-2',
-      status: 'Accepted', sent_date: '2026-08-05',
-      intro: 'This proposal sets out Underbelly\'s approach to producing Midnight Carnival at George Square, Edinburgh for the 2027 Fringe. Drawing on our long history as one of the Fringe\'s principal venue operators, we propose a fully managed late-night entertainment programme spanning four weeks of August.',
-      phases: [
-        { name: 'Programme Curation & Casting', fee: 22000 },
-        { name: 'Venue Build & Technical', fee: 65000 },
-        { name: 'Festival Operations', fee: 72000 },
-        { name: 'De-rig & Post-Production', fee: 16000 },
-      ],
-      investment_notes: 'Ticket revenues are held separately and distributed post-festival per the agreed revenue share schedule. All operational costs are subject to change based on final programme. Underbelly management fee (12% of gross budget) is charged in addition to the above.',
-    },
-  ],
-
-  clients: [
-    {
-      id: 'client-1', name: 'Traverse Theatre',
-      type: 'Venue', city: 'Edinburgh', country: 'Scotland',
-      website: 'https://www.traverse.co.uk',
-      notes: 'Scotland\'s leading new-writing venue. Long-standing Underbelly relationship. Key contacts: Flora Dunbar (Executive), Rory McNeil (Programming).'
-    },
-    {
-      id: 'client-2', name: 'Barbican Centre',
-      type: 'Venue', city: 'London', country: 'England',
-      website: 'https://www.barbican.org.uk',
-      notes: 'Major arts complex, City of London. Partnership on Silk Road Stories.'
-    },
-    {
-      id: 'client-3', name: 'HOME Manchester',
-      type: 'Co-producer', city: 'Manchester', country: 'England',
-      website: 'https://homemcr.org',
-      notes: 'Manchester arts centre. Co-producing Silk Road Stories with Barbican.'
-    },
-    {
-      id: 'client-4', name: 'Brighton Dome',
-      type: 'Venue', city: 'Brighton', country: 'England',
-      website: 'https://brightondome.org',
-      notes: 'Historic concert hall and arts complex. The Moth & The Flame enquiry.'
-    },
-    {
-      id: 'client-5', name: 'Edinburgh Festival Fringe Society',
-      type: 'Festival', city: 'Edinburgh', country: 'Scotland',
-      website: 'https://www.edfringe.com',
-      notes: 'The umbrella body for the Edinburgh Fringe. Annual relationship for Underbelly\'s programme.'
-    },
-    {
-      id: 'client-6', name: 'Northern Stage',
-      type: 'Co-producer', city: 'Newcastle', country: 'England',
-      website: 'https://northernstage.co.uk',
-      notes: 'Regional producing house. Grand Tour co-production in development.'
-    },
-    {
-      id: 'client-7', name: 'Arts Council England',
-      type: 'Funder', city: 'London', country: 'England',
-      website: 'https://www.artscouncil.org.uk',
-      notes: 'Principal public funder for England. Strategic Touring Fund applications for Silk Road and Northern tour.'
-    },
-    {
-      id: 'client-8', name: 'The Vaults',
-      type: 'Venue', city: 'London', country: 'England',
-      website: 'https://www.thevaults.london',
-      notes: 'Waterloo underground venue. VAULT Festival 2028 discussions.'
-    },
-  ],
-
-  contacts: [
-    { id: 'con-1', company_id: 'client-1', first: 'Flora', last: 'Dunbar', role: 'Executive Director', email: 'flora@traverse.co.uk', phone: '+44 131 228 1404', notes: '' },
-    { id: 'con-2', company_id: 'client-1', first: 'Rory', last: 'McNeil', role: 'Head of Programming', email: 'rory@traverse.co.uk', phone: '', notes: 'Key creative contact for new writing development.' },
-    { id: 'con-3', company_id: 'client-2', first: 'Mei-Lin', last: 'Zhao', role: 'Senior Producer', email: 'meilin.zhao@barbican.org.uk', phone: '+44 20 7638 8891', notes: 'Lead contact for Silk Road Stories partnership.' },
-    { id: 'con-4', company_id: 'client-3', first: 'Amir', last: 'Hassan', role: 'Executive Director', email: 'amir.hassan@homemcr.org', phone: '+44 161 200 1500', notes: '' },
-    { id: 'con-5', company_id: 'client-4', first: 'Cressida', last: 'Howell', role: 'Artistic Director', email: 'cressida@brightondome.org', phone: '', notes: 'Interested in UK tour of Scottish productions.' },
-    { id: 'con-6', company_id: 'client-5', first: 'Jamie', last: 'Carmichael', role: 'Venues & Licensing Manager', email: 'jamie@edfringe.com', phone: '+44 131 226 0026', notes: '' },
-    { id: 'con-7', company_id: 'client-6', first: 'Patrick', last: 'Whitley', role: 'Executive Producer', email: 'p.whitley@northernstage.co.uk', phone: '', notes: 'Driving Grand Tour partnership.' },
-    { id: 'con-8', company_id: 'client-7', first: 'Denise', last: 'Okafor', role: 'Relationship Manager — London', email: 'dokafor@artscouncil.org.uk', phone: '+44 161 934 4317', notes: 'Handles ACE relationship for Underbelly\'s NPO application.' },
-    { id: 'con-9', company_id: 'client-8', first: 'Simone', last: 'Archer', role: 'Director', email: 'simone@thevaults.london', phone: '', notes: 'Founder of VAULT Festival.' },
-  ],
-
-  projects: [
-    {
-      id: 'proj-1', name: 'Midnight Carnival', type: 'Festival',
-      venue: 'Underbelly, George Square, Edinburgh', status: 'Pre-Production',
-      start_date: '2027-08-01', end_date: '2027-08-25',
-      brief: 'Midnight Carnival is Underbelly\'s flagship late-night programme at George Square for the 2027 Edinburgh Festival Fringe. Running over four weeks, the programme will feature circus, cabaret, immersive entertainment and club nights across three performance spaces.\n\nUnderbelly is acting as venue operator and general manager. The programme is curated in partnership with a selection of leading UK and international producers.\n\nKey priorities:\n- Complete headliner programming by November 2026\n- Secure sponsorship package by January 2027\n- Venue build commences July 10 2027',
-      milestones: [
-        { id: 'm-1', title: 'Headliner programming locked', date: '2026-11-30', notes: '' },
-        { id: 'm-2', title: 'Sponsorship package agreed', date: '2027-01-31', notes: 'Target: £45k in kind + cash' },
-        { id: 'm-3', title: 'Technical rider sign-off', date: '2027-05-01', notes: '' },
-        { id: 'm-4', title: 'Venue build commences', date: '2027-07-10', notes: '' },
-        { id: 'm-5', title: 'Opening night', date: '2027-08-01', notes: 'Press night TBC +3 days' },
-        { id: 'm-6', title: 'Final performance', date: '2027-08-25', notes: '' },
-      ],
-      docs: [
-        { id: 'd-1', name: 'Production Agreement', url: '', type: 'Contract' },
-        { id: 'd-2', name: 'Budget v1.2', url: '', type: 'Budget' },
-        { id: 'd-3', name: 'Programme Schedule', url: '', type: 'Schedule' },
-      ],
-    },
-    {
-      id: 'proj-2', name: 'Silk Road Stories', type: 'Cultural Experience',
-      venue: 'Barbican Centre, London / HOME Manchester', status: 'Development',
-      start_date: '2027-04-15', end_date: '2027-07-12',
-      brief: 'Silk Road Stories is a multi-disciplinary touring production exploring contemporary narratives along the ancient Silk Road. Co-produced by the Barbican Centre and HOME Manchester, Underbelly provides General Management.\n\nThe project includes theatre, installation, live music and participatory events across both venues with a potential European extension to Berlin and Amsterdam.',
-      milestones: [
-        { id: 'm-10', title: 'Creative team contracted', date: '2026-11-01', notes: '' },
-        { id: 'm-11', title: 'GM agreement signed', date: '2026-10-01', notes: '' },
-        { id: 'm-12', title: 'First rehearsal', date: '2027-03-01', notes: '' },
-      ],
-      docs: [
-        { id: 'd-10', name: 'Proposal v2 (accepted)', url: '', type: 'Brief' },
-      ],
-    },
-    {
-      id: 'proj-3', name: 'The Last Light of Alba', type: 'Theatre',
-      venue: 'Traverse Theatre, Edinburgh', status: 'Development',
-      start_date: '2027-03-10', end_date: '2027-04-05',
-      brief: 'A new Scottish play in co-production with the Traverse Theatre. Drama exploring Highland community and land reform. Written by Callum Bain, directed by Isla Mackay.\n\nUnderbelly acting as producing GM, responsible for budget, scheduling and touring logistics.',
-      milestones: [],
-      docs: [],
-    },
-    {
-      id: 'proj-4', name: 'Underbelly Festival 2026', type: 'Festival',
-      venue: 'Southbank, London', status: 'Wrapped',
-      start_date: '2026-05-15', end_date: '2026-08-31',
-      brief: 'Annual Underbelly Festival on London\'s Southbank. Summer 2026 edition — wrapped successfully. Final financial reconciliation complete.',
-      milestones: [
-        { id: 'm-20', title: 'Festival opens', date: '2026-05-15', notes: '' },
-        { id: 'm-21', title: 'Festival closes', date: '2026-08-31', notes: '' },
-        { id: 'm-22', title: 'Final reconciliation', date: '2026-09-15', notes: '✓ Complete' },
-      ],
-      docs: [
-        { id: 'd-20', name: 'Final Budget & Settlement', url: '', type: 'Budget' },
-        { id: 'd-21', name: 'Venue Agreement', url: '', type: 'Contract' },
-      ],
-    },
-  ],
-};
-
 // ── UTILITY HELPERS ────────────────────────────────────
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random().toString(36).slice(2);
 
@@ -375,15 +162,7 @@ function initAuth() {
 // Tries Supabase tables; falls back to seed data if tables don't exist yet
 async function loadData() {
   try {
-    const [
-      { data: leads },
-      { data: proposals },
-      { data: clients },
-      { data: contacts },
-      { data: projects },
-      { data: ideas },
-      { data: tasks },
-    ] = await Promise.all([
+    const _res = await Promise.all([
       sb.from('leads').select('*').order('created_at', { ascending: false }),
       sb.from('proposals').select('*').order('created_at', { ascending: false }),
       sb.from('clients').select('*').order('name'),
@@ -392,6 +171,12 @@ async function loadData() {
       sb.from('ideas').select('*').order('created_at', { ascending: false }),
       sb.from('tasks').select('*').order('created_at', { ascending: false }),
     ]);
+    const [leads, proposals, clients, contacts, projects, ideas, tasks] = _res.map(r => r.data);
+    const _failed = _res.find(r => r.error);
+    if (_failed) {
+      console.warn('Supabase load error:', _failed.error.message);
+      showToast('Could not load your data from the database', 'error');
+    }
 
     if (leads)     DB.leads     = leads;
     if (proposals) DB.proposals = proposals;
@@ -401,42 +186,9 @@ async function loadData() {
     if (ideas)     DB.ideas     = ideas;
     if (tasks)     DB.tasks     = tasks.map(t => ({ ...t, type: t.type || t.task_type || 'Task' }));
 
-    // Seed if empty (first run) — also persist seeds to Supabase so they survive reloads
-    const seedPromises = [];
-    if (!DB.leads.length) {
-      DB.leads = JSON.parse(JSON.stringify(SEED.leads));
-      seedPromises.push(...DB.leads.map(r => sb.from('leads').upsert(r)));
-    }
-    if (!DB.proposals.length) {
-      DB.proposals = JSON.parse(JSON.stringify(SEED.proposals));
-      seedPromises.push(...DB.proposals.map(r => sb.from('proposals').upsert(r)));
-    }
-    if (!DB.clients.length) {
-      DB.clients = JSON.parse(JSON.stringify(SEED.clients));
-      seedPromises.push(...DB.clients.map(r => sb.from('clients').upsert(r)));
-    }
-    if (!DB.contacts.length) {
-      DB.contacts = JSON.parse(JSON.stringify(SEED.contacts));
-      seedPromises.push(...DB.contacts.map(r => sb.from('contacts').upsert(r)));
-    }
-    if (!DB.projects.length) {
-      DB.projects = JSON.parse(JSON.stringify(SEED.projects));
-      seedPromises.push(...DB.projects.map(r => sb.from('projects').upsert(r)));
-    }
-    if (seedPromises.length) {
-      Promise.all(seedPromises).catch(e => console.warn('[Seed] Could not persist seed data to Supabase:', e.message));
-    }
-
   } catch (err) {
-    // Supabase tables not yet created — use seed data
-    console.warn('Supabase tables not found; using seed data.', err.message);
-    DB = { ...SEED };
-    // Deep clone arrays so mutations don't corrupt SEED
-    DB.leads     = JSON.parse(JSON.stringify(SEED.leads));
-    DB.proposals = JSON.parse(JSON.stringify(SEED.proposals));
-    DB.clients   = JSON.parse(JSON.stringify(SEED.clients));
-    DB.contacts  = JSON.parse(JSON.stringify(SEED.contacts));
-    DB.projects  = JSON.parse(JSON.stringify(SEED.projects));
+    console.warn('Could not load data:', err.message);
+    showToast('Could not load your data from the database', 'error');
   }
 
   renderAll();
@@ -1797,85 +1549,6 @@ Object.entries(fabActions).forEach(([id, fn]) => {
 
 // Add tasks to the DB
 DB.tasks = [];
-
-// Seed tasks
-const SEED_TASKS = [
-  {
-    id: 'task-1',
-    title: 'Chase Barbican on Silk Road contract sign-off',
-    type: 'Chase',
-    due_date: new Date(Date.now() - 2 * 86400000).toISOString().slice(0, 10),
-    due_time: '',
-    linked_type: 'lead',
-    linked_id: 'lead-5',
-    status: 'Pending',
-    notes: 'GM agreement should have been signed by Oct 1. Follow up with Mei-Lin.',
-    created_at: new Date(Date.now() - 7 * 86400000).toISOString(),
-  },
-  {
-    id: 'task-2',
-    title: 'Meeting — Midnight Carnival programme review',
-    type: 'Meeting',
-    due_date: new Date().toISOString().slice(0, 10),
-    due_time: '14:00',
-    linked_type: 'project',
-    linked_id: 'proj-1',
-    status: 'Pending',
-    notes: 'Review headliner shortlist with Jamie. Edinburgh office.',
-    created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
-  },
-  {
-    id: 'task-3',
-    title: 'Follow up — Brighton Dome initial interest',
-    type: 'Follow-up',
-    due_date: new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10),
-    due_time: '',
-    linked_type: 'lead',
-    linked_id: 'lead-4',
-    status: 'Pending',
-    notes: 'Cressida mentioned decision in 2 weeks from 15 Sep.',
-    created_at: new Date(Date.now() - 5 * 86400000).toISOString(),
-  },
-  {
-    id: 'task-4',
-    title: 'Send Northern Stage tour budget draft',
-    type: 'Follow-up',
-    due_date: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
-    due_time: '',
-    linked_type: 'lead',
-    linked_id: 'lead-6',
-    status: 'Pending',
-    notes: 'Patrick waiting on a rough budget before Levelling Up application.',
-    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
-  },
-  {
-    id: 'task-5',
-    title: 'Call — VAULT Festival 2028 internal review',
-    type: 'Call',
-    due_date: new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10),
-    due_time: '11:00',
-    linked_type: 'lead',
-    linked_id: 'lead-7',
-    status: 'Pending',
-    notes: 'Internal call before responding to Simone.',
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-  {
-    id: 'task-6',
-    title: 'Reminder — Silk Road creative team contract deadline',
-    type: 'Reminder',
-    due_date: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
-    due_time: '',
-    linked_type: 'project',
-    linked_id: 'proj-2',
-    status: 'Pending',
-    notes: 'Deadline is 1 Nov per plan.',
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
-  },
-];
-
-// Init tasks from seed (only if empty)
-if (!DB.tasks.length) DB.tasks = JSON.parse(JSON.stringify(SEED_TASKS));
 
 // ── Active task filter ──
 let activeTaskFilter = 'all';
