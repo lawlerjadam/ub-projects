@@ -168,6 +168,11 @@ function enterApp() {
   const emailEl  = document.getElementById('user-email');
   if (avatarEl) avatarEl.textContent = 'UB';
   if (emailEl)  emailEl.textContent  = 'Underbelly';
+  // Come back to the page you were on after a refresh
+  try {
+    const last = localStorage.getItem('ub-last-section');
+    if (last && last !== 'dashboard' && document.getElementById('section-' + last)) window.navigateTo(last);
+  } catch {}
   loadData();
 }
 
@@ -2657,6 +2662,7 @@ const _origNavigateTo = navigateTo;
 const _navigateToPatched = (section) => {
   _origNavigateTo(section);
   updateMobileTopBar(section);
+  try { localStorage.setItem('ub-last-section', section); } catch {}
 };
 // override global
 window.navigateTo = _navigateToPatched;
