@@ -314,6 +314,13 @@
             </div>
             <div class="kanban-cards" id="col-Confirmed"></div>
           </div>
+          <div class="kanban-col" data-stage="Lost">
+            <div class="kanban-col-header">
+              <span class="kanban-col-title">Lost</span>
+              <span class="kanban-col-count" id="count-Lost">0</span>
+            </div>
+            <div class="kanban-cards" id="col-Lost"></div>
+          </div>
         </div>
       </section>
 
@@ -486,7 +493,8 @@
               <option>Enquiry</option>
               <option>Proposal</option>
               <option>Discussion</option>
-              <option>Confirmed</option>
+              <option value="Confirmed">Confirmed (creates a project)</option>
+              <option>Lost</option>
             </select>
           </div>
           <div class="field-group">
@@ -501,6 +509,10 @@
             <label for="lead-source">Source</label>
             <input type="text" id="lead-source" placeholder="e.g. Arts Council referral, Edinburgh Festivals Office" />
           </div>
+        </div>
+        <div class="field-group">
+          <label for="lead-next-step">Next step <span style="font-weight:400;color:var(--text-muted);">(what is stopping this moving?)</span></label>
+          <input type="text" id="lead-next-step" maxlength="60" placeholder="e.g. Waiting on Adam, With client, Senior team to decide" />
         </div>
         <div class="field-group">
           <label for="lead-notes">Notes</label>

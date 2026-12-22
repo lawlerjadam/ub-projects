@@ -92,3 +92,8 @@ create policy "temp open access" on venues for all to anon, authenticated using 
 -- ── Images on leads and projects (added Dec 2026) ────
 alter table leads add column if not exists image text;
 alter table projects add column if not exists image text;
+
+-- Lead next step + last-moved tracking
+alter table leads add column if not exists next_step text;
+alter table leads add column if not exists moved_at timestamptz;
+notify pgrst, 'reload schema';

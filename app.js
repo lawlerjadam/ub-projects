@@ -132,7 +132,8 @@ const showToast = (msg, type = 'success') => {
 
 // ── MODAL HELPERS ──────────────────────────────────────
 const openModal  = (id) => document.getElementById(id).classList.remove('hidden');
-const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+const clearProjectLinks = () => { const f = document.getElementById('project-form'); if (f) { f.dataset.fromLead = ''; f.dataset.fromProposal = ''; } };
+const closeModal = (id) => { document.getElementById(id).classList.add('hidden'); if (id === 'project-modal') clearProjectLinks(); };
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-modal]');
@@ -141,6 +142,7 @@ document.addEventListener('click', (e) => {
   // Close modal on overlay click
   if (e.target.classList.contains('modal-overlay')) {
     e.target.classList.add('hidden');
+    if (e.target.id === 'project-modal') clearProjectLinks();
   }
 });
 
@@ -391,7 +393,7 @@ function renderAll() {
 }
 
 function updateBadgeCounts() {
-  document.getElementById('leads-count').textContent     = DB.leads.length;
+  document.getElementById('leads-count').textContent     = DB.leads.filter(isOpenLead).length;
   document.getElementById('proposals-count').textContent = DB.proposals.length;
   document.getElementById('clients-count').textContent   = DB.clients.length;
   document.getElementById('projects-count').textContent  = DB.projects.length;
@@ -402,7 +404,8 @@ function updateBadgeCounts() {
 // ══════════════════════════════════════════════════════
 // LEADS
 // ══════════════════════════════════════════════════════
-const STAGES = ['Enquiry', 'Proposal', 'Discussion', 'Confirmed'];
+const STAGES = ['Enquiry', 'Proposal', 'Discussion', 'Confirmed', 'Lost'];
+const isOpenLead = (l) => l.stage !== 'Lost' && l.stage !== 'Converted';
 
 function renderLeads() {
   STAGES.forEach(stage => {
@@ -411,19 +414,77 @@ function renderLeads() {
     const col = document.getElementById(`col-${stage}`);
     col.innerHTML = cards.length ? cards.map(leadCardHTML).join('') : `<div class="empty-state" style="padding:1.5rem;"><p>No leads</p></div>`;
   });
+  // Confirmed is only a doorway into Projects; show its column only if an old lead is still sitting there
+  const conf = document.querySelector('.kanban-col[data-stage="Confirmed"]');
+  if (conf) conf.style.display = DB.leads.some(l => l.stage === 'Confirmed') ? '' : 'none';
 }
+
+// ── Next step: a quick "what's stopping this?" line on every lead card ──
+function daysSince(iso) {
+  const t = iso ? new Date(iso).getTime() : NaN;
+  if (isNaN(t)) return null;
+  return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+}
+function ageLabel(d) {
+  if (d === null) return '';
+  if (d === 0) return 'today';
+  if (d < 14) return d + 'd';
+  if (d < 70) return Math.floor(d / 7) + 'w';
+  return Math.floor(d / 30) + 'mo';
+}
+function nextStepHTML(lead) {
+  if (lead.stage === 'Lost') return '';
+  const d = daysSince(lead.moved_at || lead.created_at);
+  const tone = d === null ? 'ok' : d >= 14 ? 'stale' : d >= 7 ? 'warn' : 'ok';
+  const text = (lead.next_step || '').trim();
+  const age = ageLabel(d);
+  return `<div class="next-step next-step--${tone} ${text ? '' : 'next-step--empty'}" onclick="editNextStep('${lead.id}', event)" title="Click to update. The time shows how long since this last moved.">
+      <span class="next-step-label">Next</span>
+      <span class="next-step-text">${text ? escHtml(text) : 'Add next step…'}</span>
+      ${age ? `<span class="next-step-age">${age}</span>` : ''}
+    </div>`;
+}
+window.editNextStep = (id, ev) => {
+  if (ev) ev.stopPropagation();
+  const lead = DB.leads.find(l => l.id === id);
+  if (!lead) return;
+  const strip = ev && ev.currentTarget;
+  if (!strip || strip.querySelector('input')) return;
+  strip.className = 'next-step next-step--editing';
+  strip.innerHTML = `<input type="text" maxlength="60" value="${escAttr(lead.next_step || '')}" placeholder="e.g. Waiting on Adam, With client, Senior team to decide" />`;
+  const input = strip.querySelector('input');
+  input.addEventListener('click', e => e.stopPropagation());
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    if (save) {
+      lead.next_step = input.value.trim();
+      lead.moved_at = new Date().toISOString();
+      await persist('leads', lead);
+    }
+    renderLeads();
+  };
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') finish(false);
+  });
+  input.addEventListener('blur', () => finish(true));
+  input.focus();
+};
 
 function leadCardHTML(lead) {
   return `
-    <div class="lead-card" data-id="${lead.id}" onclick="editLead('${lead.id}')" style="cursor:pointer;">
+    <div class="lead-card ${lead.stage === 'Lost' ? 'lead-card--lost' : ''}" data-id="${lead.id}" onclick="editLead('${lead.id}')" style="cursor:pointer;">
       ${lead.image ? `<div class="card-thumb card-thumb--lead">${ideaThumbHTML(lead.image)}</div>` : ''}
       <div class="lead-card-name">${lead.name}</div>
       <div class="lead-card-venue">${lead.venue || '—'}</div>
       ${typeBadge(lead.type)}
+      ${nextStepHTML(lead)}
       <div class="lead-card-footer">
         <div class="lead-card-footer-top">
           <span class="lead-card-value">${formatCurrency(lead.value, lead.currency)}</span>
-          ${lead.probability != null ? `<span class="lead-prob-badge" style="background:${probColor(lead.probability)};color:${lead.probability >= 50 ? '#fff' : '#4c1d95'}">${lead.probability}%</span>` : ''}
+          ${lead.probability != null && lead.stage !== 'Lost' ? `<span class="lead-prob-badge" style="background:${probColor(lead.probability)};color:${lead.probability >= 50 ? '#fff' : '#4c1d95'}">${lead.probability}%</span>` : ''}
         </div>
         <div class="lead-card-actions">
           <button class="card-action-btn" onclick="editLead('${lead.id}'); event.stopPropagation();">Edit</button>
@@ -447,6 +508,13 @@ document.getElementById('new-lead-btn').addEventListener('click', () => {
 document.getElementById('lead-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('lead-id').value || uid();
+  const existing = DB.leads.find(l => l.id === id);
+  let stage = document.getElementById('lead-stage').value;
+  // Picking "Confirmed" doesn't park the lead: it opens a project instead.
+  const toProject = stage === 'Confirmed';
+  if (toProject) stage = (existing && existing.stage !== 'Confirmed') ? existing.stage : 'Discussion';
+  const nextStep = document.getElementById('lead-next-step').value.trim();
+  const moved = !existing || existing.stage !== stage || (existing.next_step || '') !== nextStep;
   const record = {
     id,
     name:       document.getElementById('lead-name').value.trim(),
@@ -455,12 +523,14 @@ document.getElementById('lead-form').addEventListener('submit', async (e) => {
     contact:    document.getElementById('lead-contact').value.trim(),
     currency:   document.getElementById('lead-currency').value,
     value:      parseFloat(document.getElementById('lead-value').value) || 0,
-    stage:      document.getElementById('lead-stage').value,
+    stage,
+    next_step:  nextStep,
+    moved_at:   moved ? new Date().toISOString() : (existing.moved_at || null),
     source:      document.getElementById('lead-source').value.trim(),
     probability: parseInt(document.getElementById('lead-probability').value) || 0,
     image:       formImages.lead || null,
     notes:      document.getElementById('lead-notes').value.trim(),
-    created_at: new Date().toISOString(),
+    created_at: existing ? existing.created_at : new Date().toISOString(),
   };
 
   const idx = DB.leads.findIndex(l => l.id === id);
@@ -470,8 +540,30 @@ document.getElementById('lead-form').addEventListener('submit', async (e) => {
   closeModal('lead-modal');
   renderLeads();
   updateBadgeCounts();
+  if (toProject) { openProjectFromLead(record.id); return; }
   showToast(idx >= 0 ? 'Lead updated' : 'Lead added');
 });
+
+// Confirmed lead → pre-filled project form. The lead only leaves the board once the project is saved.
+function openProjectFromLead(leadId) {
+  const lead = DB.leads.find(l => l.id === leadId);
+  if (!lead) return;
+  const form = document.getElementById('project-form');
+  document.getElementById('project-id').value = '';
+  form.reset();
+  document.getElementById('project-modal-title').textContent = 'Confirmed — create the project';
+  document.getElementById('project-name').value   = lead.name || '';
+  document.getElementById('project-type').value   = lead.type || '';
+  document.getElementById('project-venue').value  = lead.venue || '';
+  document.getElementById('project-client').value = lead.contact || '';
+  document.getElementById('project-fee').value    = lead.value || '';
+  document.getElementById('project-brief').value  = lead.notes || '';
+  form.dataset.fromLead = leadId;
+  navigateTo('projects');
+  setFormImage('project', lead.image || null);
+  openModal('project-modal');
+  showToast('Lead saved. Check the project details and save.');
+}
 
 window.editLead = (id) => {
   const lead = DB.leads.find(l => l.id === id);
@@ -489,6 +581,7 @@ window.editLead = (id) => {
   document.getElementById('lead-probability').value  = lead.probability ?? 50;
   updateProbabilityDisplay(lead.probability ?? 50);
   document.getElementById('lead-notes').value    = lead.notes || '';
+  document.getElementById('lead-next-step').value = lead.next_step || '';
   setFormImage('lead', lead.image || null);
   openModal('lead-modal');
 };
@@ -931,7 +1024,8 @@ document.getElementById('project-form').addEventListener('submit', async (e) => 
   e.preventDefault();
   const id = document.getElementById('project-id').value || uid();
   const fromProposal = document.getElementById('project-form').dataset.fromProposal || null;
-  document.getElementById('project-form').dataset.fromProposal = '';
+  const fromLead = document.getElementById('project-form').dataset.fromLead || null;
+  clearProjectLinks();
   const record = {
     id,
     proposal_id: fromProposal || (DB.projects.find(p => p.id === id) || {}).proposal_id || null,
@@ -945,7 +1039,6 @@ document.getElementById('project-form').addEventListener('submit', async (e) => 
     start_date: document.getElementById('project-start').value || null,
     end_date:   document.getElementById('project-end').value || null,
     image:      formImages.project || null,
-    brief:      '',
     milestones: [],
     docs:       [],
   };
@@ -961,11 +1054,15 @@ document.getElementById('project-form').addEventListener('submit', async (e) => 
     DB.projects.unshift(record);
   }
 
-  await persist('projects', record);
+  const savedOk = await persist('projects', record);
   closeModal('project-modal');
+  if (fromLead && savedOk) {
+    const ld = DB.leads.find(l => l.id === fromLead);
+    if (ld) { ld.stage = 'Converted'; ld.moved_at = new Date().toISOString(); await persist('leads', ld); renderLeads(); }
+  }
   renderProjects();
   updateBadgeCounts();
-  showToast(idx >= 0 ? 'Project updated' : 'Project created');
+  showToast(idx >= 0 ? 'Project updated' : (fromLead ? 'Project created from lead' : 'Project created'));
 });
 
 window.editProject = (id) => {
@@ -1161,8 +1258,8 @@ function renderDashboard() {
   const el = document.getElementById('dashboard-content');
   if (!el) return;
 
-  const pipelineValue    = DB.leads.reduce((s, l) => s + FX.toGBP(l.value, l.currency || 'GBP'), 0);
-  const weightedPipeline = DB.leads.reduce((s, l) => s + FX.toGBP(l.value, l.currency || 'GBP') * ((l.probability ?? 50) / 100), 0);
+  const pipelineValue    = DB.leads.filter(isOpenLead).reduce((s, l) => s + FX.toGBP(l.value, l.currency || 'GBP'), 0);
+  const weightedPipeline = DB.leads.filter(isOpenLead).reduce((s, l) => s + FX.toGBP(l.value, l.currency || 'GBP') * ((l.probability ?? 50) / 100), 0);
   const multiCurrency    = DB.leads.some(l => l.currency && l.currency !== 'GBP');
   const activeProjects = DB.projects.filter(p => p.status !== 'Wrapped').length;
   const today = new Date().toISOString().slice(0, 10);
@@ -1181,7 +1278,7 @@ function renderDashboard() {
     weighted: DB.leads.filter(l => l.stage === s).reduce((sum, l) => sum + FX.toGBP(l.value, l.currency || 'GBP') * ((l.probability ?? 50) / 100), 0),
   }));
 
-  const recentLeads = DB.leads.slice(0, 4);
+  const recentLeads = DB.leads.filter(isOpenLead).slice(0, 4);
   const upcomingMilestones = [];
   DB.projects.forEach(p => {
     (p.milestones || []).forEach(m => {
@@ -1212,7 +1309,7 @@ function renderDashboard() {
         <div class="dash-kpi-label">Weighted Forecast</div>
       </div>
       <div class="dash-kpi dash-kpi--link" onclick="navigateTo('leads')" title="View all leads">
-        <div class="dash-kpi-value">${DB.leads.length}</div>
+        <div class="dash-kpi-value">${DB.leads.filter(isOpenLead).length}</div>
         <div class="dash-kpi-label">Active Leads</div>
       </div>
       <div class="dash-kpi dash-kpi--link" onclick="navigateTo('projects')" title="View all projects">
@@ -1544,6 +1641,9 @@ function renderIdeas() {
       const idea = DB.ideas.find(x => x.id === btn.dataset.id);
       if (!idea) return;
       // Pre-fill lead modal
+      document.getElementById('lead-id').value = '';
+      document.getElementById('lead-form').reset();
+      updateProbabilityDisplay(50);
       document.getElementById('lead-name').value = idea.name;
       document.getElementById('lead-type').value = idea.type;
       document.getElementById('lead-venue').value = idea.venue || '';
