@@ -144,12 +144,22 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ── AUTH (bypassed — open access) ─────────────────────
+// ── AUTH: one shared team password ────────────────────
+// The password itself lives only in Supabase (never in this code). This address is
+// just the fixed login name for the shared account; example.com can't receive mail.
+const SHARED_LOGIN_EMAIL = 'ub-projects@example.com';
 const authScreen = document.getElementById('auth-screen');
 const appEl      = document.getElementById('app');
 
-function initAuth() {
-  // No login required — hide auth screen and boot straight into the app
+function showLogin() {
+  appEl.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+  const u = document.getElementById('auth-email');
+  if (u) u.value = SHARED_LOGIN_EMAIL;
+  document.getElementById('auth-password')?.focus();
+}
+
+function enterApp() {
   authScreen.classList.add('hidden');
   appEl.classList.remove('hidden');
   const avatarEl = document.getElementById('user-avatar');
@@ -158,6 +168,42 @@ function initAuth() {
   if (emailEl)  emailEl.textContent  = 'Underbelly';
   loadData();
 }
+
+async function initAuth() {
+  sb.auth.onAuthStateChange((event) => {
+    // Signed out here, in another tab, or the session could no longer be renewed
+    if (event === 'SIGNED_OUT') location.reload();
+  });
+  let session = null;
+  try { session = (await sb.auth.getSession()).data.session; } catch {}
+  if (session) enterApp(); else showLogin();
+}
+
+document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw    = document.getElementById('auth-password').value;
+  const errEl = document.getElementById('auth-error');
+  const btn   = document.getElementById('auth-submit');
+  errEl.classList.add('hidden');
+  if (!pw) return;
+  btn.disabled = true; btn.textContent = 'Signing in…';
+  const { error } = await sb.auth.signInWithPassword({ email: SHARED_LOGIN_EMAIL, password: pw });
+  btn.disabled = false; btn.textContent = 'Sign in';
+  if (error) {
+    errEl.textContent = /invalid|credentials/i.test(error.message) ? 'That password is not right.' : 'Could not sign in: ' + error.message;
+    errEl.classList.remove('hidden');
+    document.getElementById('auth-password').select();
+    return;
+  }
+  document.getElementById('auth-password').value = '';
+  enterApp();
+});
+
+async function signOutApp() {
+  await sb.auth.signOut();
+  location.reload();
+}
+window.signOutApp = signOutApp;
 
 // ── DATA LOADING ───────────────────────────────────────
 // Tries Supabase tables; falls back to seed data if tables don't exist yet

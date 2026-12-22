@@ -3270,3 +3270,14 @@ html, body {
 .card-thumb img.idea-thumb-logo { height: 62%; width: auto; max-width: 40%; object-fit: contain; opacity: 0.95; }
 .card-thumb--lead    { margin: -0.875rem -0.875rem 0.6rem; height: 72px; }
 .card-thumb--project { height: 130px; border-bottom: 1px solid var(--border); }
+
+
+/* Sign-in */
+.auth-username { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sidebar-signout {
+  margin-left: auto; flex: none;
+  background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,0.55); font-size: 0.6875rem; text-decoration: underline;
+  padding: 0 0 0 0.5rem;
+}
+.sidebar-signout:hover { color: #fff; }
