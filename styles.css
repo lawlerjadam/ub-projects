@@ -2823,6 +2823,8 @@ html, body {
 @media (max-width: 768px) {
   .kanban {
     grid-template-columns: 1fr !important;
+    grid-auto-flow: row !important;
+    grid-auto-columns: auto !important;
     gap: 0 !important;
   }
   .kanban-col {
@@ -3033,8 +3035,15 @@ html, body {
   box-shadow: 0 0 0 3px rgba(100,0,140,0.12);
 }
 @media (max-width: 768px) {
-  .search-input { width: 140px; }
-  .section-header-right { gap: 6px; }
+  /* Header controls stack full width: filters, search, then the action button */
+  .section-header-right {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+  }
+  .section-header-right > * { width: 100%; box-sizing: border-box; }
+  .search-input { width: 100%; }
 }
 
 /* Clickable dashboard elements */
