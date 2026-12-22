@@ -74,3 +74,17 @@ begin
     execute format('create policy "temp open access" on %I for all to anon, authenticated using (true) with check (true)', t);
   end loop;
 end $$;
+
+-- ── Venues (added Dec 2026) ─────────────────────────
+create table if not exists venues (
+  id text primary key,
+  name text, city text, country text, kind text,
+  capacity integer,
+  suits jsonb default '[]'::jsonb,
+  status text default 'Prospect',
+  contact text, email text, phone text, website text, notes text,
+  created_at timestamptz default now()
+);
+alter table venues enable row level security;
+drop policy if exists "temp open access" on venues;
+create policy "temp open access" on venues for all to anon, authenticated using (true) with check (true);

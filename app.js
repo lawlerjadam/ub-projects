@@ -57,6 +57,7 @@ let DB = {
   contacts:  [],
   projects:  [],
   ideas:     [],
+  venues:    [],
 };
 
 // Active context
@@ -170,8 +171,9 @@ async function loadData() {
       sb.from('projects').select('*').order('name'),
       sb.from('ideas').select('*').order('created_at', { ascending: false }),
       sb.from('tasks').select('*').order('created_at', { ascending: false }),
+      sb.from('venues').select('*').order('name'),
     ]);
-    const [leads, proposals, clients, contacts, projects, ideas, tasks] = _res.map(r => r.data);
+    const [leads, proposals, clients, contacts, projects, ideas, tasks, venues] = _res.map(r => r.data);
     const _failed = _res.find(r => r.error);
     if (_failed) {
       console.warn('Supabase load error:', _failed.error.message);
@@ -184,6 +186,7 @@ async function loadData() {
     if (contacts)  DB.contacts  = contacts;
     if (projects)  DB.projects  = projects;
     if (ideas)     DB.ideas     = ideas;
+    if (venues)    DB.venues    = venues;
     if (tasks)     DB.tasks     = tasks.map(t => ({ ...t, type: t.type || t.task_type || 'Task' }));
 
   } catch (err) {
@@ -223,6 +226,7 @@ function exportData() {
     projects:  DB.projects,
     ideas:     DB.ideas,
     tasks:     DB.tasks,
+    venues:    DB.venues,
   };
   const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
   const url  = URL.createObjectURL(blob);
@@ -250,7 +254,7 @@ function importData() {
 
       // Write to Supabase
       const tables = { leads: snap.leads, proposals: snap.proposals, clients: snap.clients,
-                       contacts: snap.contacts, projects: snap.projects, ideas: snap.ideas || [], tasks: snap.tasks || [] };
+                       contacts: snap.contacts, projects: snap.projects, ideas: snap.ideas || [], tasks: snap.tasks || [], venues: snap.venues || [] };
       for (const [table, rows] of Object.entries(tables)) {
         if (!rows.length) continue;
         // Delete existing rows then upsert
@@ -295,7 +299,7 @@ function navigateTo(section, pushHistory = true) {
   if (titleEl) {
     const labels = {
       dashboard: 'Dashboard', ideas: 'Ideas Park', leads: 'Leads',
-      proposals: 'Proposals', projects: 'Projects', clients: 'Partners',
+      proposals: 'Proposals', projects: 'Projects', clients: 'Partners', venues: 'Venues',
       tasks: 'Tasks', finance: 'Finance'
     };
     titleEl.textContent = labels[section] || section;
@@ -324,6 +328,7 @@ function renderAll() {
   renderProposals();
   renderClients();
   renderProjects();
+  renderVenues();
   updateBadgeCounts();
 }
 
@@ -332,6 +337,8 @@ function updateBadgeCounts() {
   document.getElementById('proposals-count').textContent = DB.proposals.length;
   document.getElementById('clients-count').textContent   = DB.clients.length;
   document.getElementById('projects-count').textContent  = DB.projects.length;
+  const _vc = document.getElementById('venues-count');
+  if (_vc) _vc.textContent = DB.venues.length;
 }
 
 // ══════════════════════════════════════════════════════
@@ -361,6 +368,7 @@ function leadCardHTML(lead) {
         </div>
         <div class="lead-card-actions">
           <button class="card-action-btn" onclick="editLead('${lead.id}'); event.stopPropagation();">Edit</button>
+          <button class="card-action-btn" onclick="matchVenues('lead','${lead.id}'); event.stopPropagation();" title="Find matching venues and partners">Match</button>
           <button class="card-action-btn convert" onclick="convertLeadToProposal('${lead.id}'); event.stopPropagation();" title="Convert to Proposal">→ Proposal</button>
           <button class="card-action-btn danger" onclick="deleteLead('${lead.id}'); event.stopPropagation();">Delete</button>
         </div>
@@ -1434,6 +1442,7 @@ function renderIdeas() {
       ${idea.notes ? `<div class="idea-card-notes">${idea.notes}</div>` : ''}
       ${safeUrl(idea.deck_url) ? `<a class="idea-deck-link" href="${escAttr(safeUrl(idea.deck_url))}" target="_blank" rel="noopener noreferrer">📎 View deck</a>` : ''}
       <div class="idea-card-actions">
+        <button class="btn btn-outline btn-sm idea-match" data-id="${idea.id}" title="Find matching venues and partners">✦ Match</button>
         <button class="btn btn-outline btn-sm idea-to-lead" data-id="${idea.id}">→ Lead</button>
         <button class="btn btn-outline btn-sm idea-to-project" data-id="${idea.id}">→ Project</button>
         <button class="btn btn-ghost btn-sm idea-edit" data-id="${idea.id}" style="flex:0;" title="Edit idea">✎</button>
@@ -1475,6 +1484,9 @@ function renderIdeas() {
     });
   });
 
+  grid.querySelectorAll('.idea-match').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); matchVenues('idea', btn.dataset.id); });
+  });
   const openIdeaEditor = (id) => {
     const idea = DB.ideas.find(x => x.id === id);
     if (!idea) return;
@@ -2331,10 +2343,10 @@ document.addEventListener('keydown', (e) => {
 const SECTION_TITLES = {
     dashboard: 'Dashboard',
   ideas: 'Ideas Park', leads: 'Leads', proposals: 'Proposals',
-  clients: 'Partners', projects: 'Projects', tasks: 'Tasks',
+  clients: 'Partners', venues: 'Venues', projects: 'Projects', tasks: 'Tasks',
 };
 const DEVELOP_SECTIONS = ['ideas', 'leads', 'proposals'];
-const MANAGE_SECTIONS  = ['clients', 'projects', 'tasks'];
+const MANAGE_SECTIONS  = ['clients', 'venues', 'projects', 'tasks'];
 
 function updateMobileTopBar(section) {
   const titleEl = document.getElementById('mobile-top-title');
@@ -2437,3 +2449,210 @@ updateMobileTopBar(activeSection);
 // Cowhead in mobile top bar → Easter egg
 const cowMobileBtn = document.getElementById('cowhead-mobile-btn');
 if (cowMobileBtn) cowMobileBtn.addEventListener('click', openEgg);
+
+
+// ══════════════════════════════════════════════════════
+// VENUES
+// ══════════════════════════════════════════════════════
+function escHtml(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderVenues() {
+  const grid = document.getElementById('venues-grid');
+  if (!grid) return;
+  const q  = (document.getElementById('venues-search')?.value || '').toLowerCase();
+  const st = document.getElementById('venues-status-filter')?.value || '';
+
+  const list = DB.venues.filter(v =>
+    (!st || v.status === st) &&
+    (!q || [v.name, v.city, v.country, v.kind, v.notes, (v.suits || []).join(' ')].join(' ').toLowerCase().includes(q))
+  );
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:3rem;"><div class="empty-state-icon">📍</div><p>${DB.venues.length ? 'No venues match your search' : 'No venues yet — add the sites you could bring events to.'}</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(v => {
+    const status = v.status || 'Prospect';
+    const place  = [v.city, v.country].filter(Boolean).join(', ');
+    const site   = safeUrl(v.website);
+    const contact = [v.contact, v.email, v.phone].filter(Boolean).map(escHtml).join(' · ');
+    return `
+      <div class="venue-card" data-id="${escAttr(v.id)}">
+        <div class="venue-card-top">
+          <span class="venue-status venue-status--${escAttr(status.toLowerCase())}">${escHtml(status)}</span>
+          <span class="venue-card-meta">${escHtml(v.kind || '')}</span>
+        </div>
+        <div class="venue-card-name" data-act="edit" data-id="${escAttr(v.id)}">${escHtml(v.name)}</div>
+        <div class="venue-card-meta">${place ? '📍 ' + escHtml(place) : ''}${v.capacity ? ` · Capacity ${Number(v.capacity).toLocaleString('en-GB')}` : ''}</div>
+        ${(v.suits || []).length ? `<div class="venue-chips">${v.suits.map(t => `<span class="venue-chip">${escHtml(t)}</span>`).join('')}</div>` : ''}
+        ${contact ? `<div class="venue-card-meta">${contact}</div>` : ''}
+        ${v.notes ? `<div class="venue-card-notes">${escHtml(v.notes)}</div>` : ''}
+        ${site ? `<a class="venue-card-link" href="${escAttr(site)}" target="_blank" rel="noopener noreferrer">Website ↗</a>` : ''}
+        <div class="venue-card-actions">
+          <button class="btn btn-outline btn-sm" data-act="edit" data-id="${escAttr(v.id)}">Edit</button>
+          <button class="btn btn-ghost btn-sm" data-act="delete" data-id="${escAttr(v.id)}">Delete</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  grid.onclick = (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    if (el.dataset.act === 'edit')   openVenueEditor(el.dataset.id);
+    if (el.dataset.act === 'delete') deleteVenue(el.dataset.id);
+  };
+}
+
+function openVenueEditor(id) {
+  const form = document.getElementById('venue-form');
+  const v = id ? DB.venues.find(x => x.id === id) : null;
+  form.reset();
+  document.getElementById('venue-id').value       = v ? v.id : '';
+  document.getElementById('venue-name').value     = v?.name || '';
+  document.getElementById('venue-status').value   = v?.status || 'Prospect';
+  document.getElementById('venue-city').value     = v?.city || '';
+  document.getElementById('venue-country').value  = v ? (v.country || '') : 'UK';
+  document.getElementById('venue-kind').value     = v?.kind || '';
+  document.getElementById('venue-capacity').value = v?.capacity ?? '';
+  document.getElementById('venue-contact').value  = v?.contact || '';
+  document.getElementById('venue-email').value    = v?.email || '';
+  document.getElementById('venue-phone').value    = v?.phone || '';
+  document.getElementById('venue-website').value  = v?.website || '';
+  document.getElementById('venue-notes').value    = v?.notes || '';
+  const suits = v?.suits || [];
+  document.querySelectorAll('#venue-suits input[type="checkbox"]').forEach(cb => { cb.checked = suits.includes(cb.value); });
+  document.getElementById('venue-modal-title').textContent = v ? 'Edit Venue' : 'New Venue';
+  openModal('venue-modal');
+}
+
+async function deleteVenue(id) {
+  const v = DB.venues.find(x => x.id === id);
+  if (!v || !confirm(`Delete "${v.name}"?`)) return;
+  DB.venues = DB.venues.filter(x => x.id !== id);
+  await remove('venues', id);
+  renderVenues();
+  updateBadgeCounts();
+  showToast('Venue deleted');
+}
+
+document.getElementById('new-venue-btn')?.addEventListener('click', () => openVenueEditor(null));
+document.getElementById('venues-search')?.addEventListener('input', () => renderVenues());
+document.getElementById('venues-status-filter')?.addEventListener('change', () => renderVenues());
+
+document.getElementById('venue-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('venue-name').value.trim();
+  if (!name) { showToast('Please add a venue name', 'error'); return; }
+  const id   = document.getElementById('venue-id').value || uid();
+  const prev = DB.venues.find(v => v.id === id);
+  let website = document.getElementById('venue-website').value.trim();
+  if (website && !/^[a-z][a-z0-9+.-]*:/i.test(website)) website = 'https://' + website;
+
+  const record = {
+    id,
+    name,
+    status:   document.getElementById('venue-status').value,
+    city:     document.getElementById('venue-city').value.trim(),
+    country:  document.getElementById('venue-country').value.trim(),
+    kind:     document.getElementById('venue-kind').value,
+    capacity: parseInt(document.getElementById('venue-capacity').value, 10) || null,
+    suits:    [...document.querySelectorAll('#venue-suits input:checked')].map(cb => cb.value),
+    contact:  document.getElementById('venue-contact').value.trim(),
+    email:    document.getElementById('venue-email').value.trim(),
+    phone:    document.getElementById('venue-phone').value.trim(),
+    website:  safeUrl(website) || '',
+    notes:    document.getElementById('venue-notes').value.trim(),
+    created_at: prev?.created_at || new Date().toISOString(),
+  };
+
+  const idx = DB.venues.findIndex(v => v.id === id);
+  if (idx >= 0) DB.venues[idx] = record; else DB.venues.push(record);
+  DB.venues.sort((a, b) => a.name.localeCompare(b.name));
+
+  await persist('venues', record);
+  closeModal('venue-modal');
+  renderVenues();
+  updateBadgeCounts();
+  showToast(idx >= 0 ? 'Venue updated' : 'Venue added');
+});
+
+// ── Matching: ideas / leads  →  venues + partners ──────
+function matchVenues(kind, id) {
+  const src = (kind === 'idea' ? DB.ideas : DB.leads).find(x => x.id === id);
+  if (!src) return;
+
+  const hay = [src.name, src.venue, src.notes].join(' ').toLowerCase();
+  const mentions = (txt) => { const t = (txt || '').trim().toLowerCase(); return t.length >= 3 && hay.includes(t); };
+
+  // Venues: must fit on type, place or name; relationship status only adds weight
+  const venueRows = DB.venues.map(v => {
+    let fit = 0, bonus = 0; const why = [];
+    if ((v.suits || []).includes(src.type)) { fit += 50; why.push('Suits ' + src.type); }
+    if (mentions(v.city))         { fit += 35; why.push('In ' + v.city); }
+    else if (mentions(v.country)) { fit += 10; why.push(v.country); }
+    if (mentions(v.name))         { fit += 40; why.push('Named in your notes'); }
+    if (v.status === 'Inbound')      { bonus += 15; why.push('Wants events brought to them'); }
+    else if (v.status === 'Active')  { bonus += 8;  why.push('Active relationship'); }
+    else if (v.status === 'Dormant' || v.status === 'Past') { bonus -= 10; }
+    return { v, fit, score: fit + bonus, why };
+  }).filter(r => r.fit > 0).sort((a, b) => b.score - a.score).slice(0, 10);
+
+  // Partners: same place first, then useful types
+  const partnerRows = DB.clients.map(c => {
+    let score = 0; const why = [];
+    if (mentions(c.city)) { score += 40; why.push('In ' + c.city); }
+    if (c.type === 'Venue')            { score += 10; why.push('Venue partner'); }
+    else if (c.type === 'Co-producer') { score += 10; why.push('Could co-produce'); }
+    else if (c.type === 'Promoter')    { score += 10; why.push('Could promote'); }
+    else if (c.type === 'Funder')      { score += 10; why.push('Possible funder'); }
+    else if (c.type === 'Festival' && src.type === 'Festival') { score += 20; why.push('Festival partner'); }
+    return { c, score, why };
+  }).filter(r => r.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+
+  const chips = (arr) => arr.length ? `<div class="venue-chips">${arr.map(w => `<span class="venue-chip">${escHtml(w)}</span>`).join('')}</div>` : '';
+
+  const venueHTML = !DB.venues.length
+    ? `<div class="match-empty">No venues saved yet. Add some in Venues and tick which project types they suit.</div>`
+    : venueRows.length
+      ? venueRows.map(({ v, why }) => `
+        <div class="match-row">
+          <div class="match-row-main">
+            <div class="match-row-name">${escHtml(v.name)}</div>
+            <div class="match-row-sub">${escHtml([v.city, v.country].filter(Boolean).join(', '))}${v.kind ? ' · ' + escHtml(v.kind) : ''}${v.capacity ? ' · Capacity ' + Number(v.capacity).toLocaleString('en-GB') : ''}</div>
+            ${chips(why)}
+          </div>
+          <button class="btn btn-outline btn-sm" data-open-venue="${escAttr(v.id)}">Open</button>
+        </div>`).join('')
+      : `<div class="match-empty">No saved venues fit yet. Tick the project types each venue suits, and mention a city in the idea to match by place.</div>`;
+
+  const partnerHTML = partnerRows.length
+    ? partnerRows.map(({ c, why }) => `
+        <div class="match-row">
+          <div class="match-row-main">
+            <div class="match-row-name">${escHtml(c.name)}</div>
+            <div class="match-row-sub">${escHtml([c.type, c.city].filter(Boolean).join(' · '))}</div>
+            ${chips(why)}
+          </div>
+          <button class="btn btn-outline btn-sm" data-open-partner="${escAttr(c.id)}">Open</button>
+        </div>`).join('')
+    : `<div class="match-empty">No partners to suggest yet.</div>`;
+
+  document.getElementById('match-modal-title').textContent = 'Matches for ' + src.name;
+  const body = document.getElementById('match-body');
+  body.innerHTML = `
+    <p class="match-intro">${escHtml(src.type || 'Project')}${src.venue ? ' · ' + escHtml(src.venue) : ''}. Ranked by project type, place and relationship. Mention a city in the location or notes to improve the matches.</p>
+    <div class="match-heading">Venues</div>${venueHTML}
+    <div class="match-heading">Partners</div>${partnerHTML}`;
+
+  body.onclick = (e) => {
+    const vb = e.target.closest('[data-open-venue]');
+    const pb = e.target.closest('[data-open-partner]');
+    if (vb) { closeModal('match-modal'); navigateTo('venues'); openVenueEditor(vb.dataset.openVenue); }
+    if (pb) { closeModal('match-modal'); navigateTo('clients'); }
+  };
+  openModal('match-modal');
+}
+window.matchVenues = matchVenues;
