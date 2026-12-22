@@ -127,7 +127,7 @@ const showToast = (msg, type = 'success') => {
   el.className = `toast ${type}`;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), (type === 'error' ? 9000 : 3000));
 };
 
 // ── MODAL HELPERS ──────────────────────────────────────
@@ -247,17 +247,29 @@ async function loadData() {
 async function persist(table, record) {
   try {
     const { error } = await sb.from(table).upsert(record);
-    if (error) console.warn('Supabase persist error [' + table + ']:', error.message);
+    if (error) {
+      console.warn('Supabase persist error [' + table + ']:', error.message);
+      showToast('NOT SAVED: ' + error.message, 'error');
+      return false;
+    }
+    return true;
   } catch (e) {
     console.warn('Supabase persist exception:', e);
+    showToast('NOT SAVED: could not reach the database', 'error');
+    return false;
   }
 }
 
 async function remove(table, id) {
   try {
     const { error } = await sb.from(table).delete().eq('id', id);
-    if (error) console.warn('Supabase remove error:', error.message);
-  } catch {}
+    if (error) {
+      console.warn('Supabase remove error:', error.message);
+      showToast('NOT DELETED: ' + error.message, 'error');
+    }
+  } catch {
+    showToast('NOT DELETED: could not reach the database', 'error');
+  }
 }
 
 // ── EXPORT / IMPORT ───────────────────────────────────
