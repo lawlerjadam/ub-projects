@@ -404,7 +404,7 @@ function updateBadgeCounts() {
 // ══════════════════════════════════════════════════════
 // LEADS
 // ══════════════════════════════════════════════════════
-const STAGES = ['Enquiry', 'Proposal', 'Discussion', 'Confirmed', 'Lost'];
+const STAGES = ['Enquiry', 'Proposal', 'Discussion', 'Confirmed'];
 const isOpenLead = (l) => l.stage !== 'Lost' && l.stage !== 'Converted';
 
 function renderLeads() {
@@ -415,9 +415,37 @@ function renderLeads() {
     col.innerHTML = cards.length ? cards.map(leadCardHTML).join('') : `<div class="empty-state" style="padding:1.5rem;"><p>No leads</p></div>`;
   });
   // Confirmed is only a doorway into Projects; show its column only if an old lead is still sitting there
+  renderLost();
   const conf = document.querySelector('.kanban-col[data-stage="Confirmed"]');
   if (conf) conf.style.display = DB.leads.some(l => l.stage === 'Confirmed') ? '' : 'none';
 }
+
+// Lost leads live behind a header button instead of taking a board column
+let lostOpen = false;
+function renderLost() {
+  const lost = DB.leads.filter(l => l.stage === 'Lost');
+  const btn = document.getElementById('lost-toggle');
+  const panel = document.getElementById('lost-panel');
+  if (!btn || !panel) return;
+  btn.textContent = `Lost (${lost.length}) ${lostOpen ? '▾' : '▸'}`;
+  panel.classList.toggle('hidden', !lostOpen);
+  panel.innerHTML = lost.length ? lost.map(l => `
+    <div class="lost-row">
+      <div class="lost-row-main" onclick="editLead('${l.id}')"><strong>${l.name}</strong><span>${l.venue || ''}</span></div>
+      <span class="lost-row-value">${formatCurrency(l.value, l.currency)}</span>
+      <button class="card-action-btn convert" onclick="reopenLead('${l.id}')">Reopen</button>
+    </div>`).join('') : '<div class="lost-empty">No lost leads.</div>';
+}
+document.getElementById('lost-toggle')?.addEventListener('click', () => { lostOpen = !lostOpen; renderLost(); });
+window.reopenLead = async (id) => {
+  const l = DB.leads.find(x => x.id === id);
+  if (!l) return;
+  l.stage = 'Discussion';
+  l.moved_at = new Date().toISOString();
+  await persist('leads', l);
+  renderLeads(); updateBadgeCounts();
+  showToast('Lead reopened in Discussion');
+};
 
 // ── Next step: a quick "what's stopping this?" line on every lead card ──
 function daysSince(iso) {

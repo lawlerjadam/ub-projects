@@ -279,10 +279,13 @@
             <p class="section-sub">Potential productions and events in pipeline</p>
           </div>
           <div class="section-header-right">
+            <button class="btn btn-ghost" id="lost-toggle" type="button">Lost (0)</button>
             <input type="search" id="leads-search" class="search-input" placeholder="Search leads…" />
             <button class="btn btn-primary" id="new-lead-btn">+ New Lead</button>
           </div>
         </div>
+
+        <div id="lost-panel" class="lost-panel hidden"></div>
 
         <!-- Kanban board -->
         <div class="kanban" id="leads-kanban">
@@ -314,13 +317,7 @@
             </div>
             <div class="kanban-cards" id="col-Confirmed"></div>
           </div>
-          <div class="kanban-col" data-stage="Lost">
-            <div class="kanban-col-header">
-              <span class="kanban-col-title">Lost</span>
-              <span class="kanban-col-count" id="count-Lost">0</span>
-            </div>
-            <div class="kanban-cards" id="col-Lost"></div>
-          </div>
+
         </div>
       </section>
 
