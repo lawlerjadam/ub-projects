@@ -538,7 +538,7 @@ html, body {
 
 .kanban-col[data-stage="Enquiry"]    .kanban-col-header { border-top: 3px solid var(--violet-300); }
 .kanban-col[data-stage="Proposal"]   .kanban-col-header { border-top: 3px solid var(--blue); }
-.kanban-col[data-stage="Negotiation"].kanban-col-header { border-top: 3px solid var(--amber); }
+.kanban-col[data-stage="Discussion"] .kanban-col-header { border-top: 3px solid var(--amber); }
 .kanban-col[data-stage="Confirmed"]  .kanban-col-header { border-top: 3px solid var(--green); }
 
 .kanban-col-title {

@@ -180,7 +180,7 @@ async function loadData() {
       showToast('Could not load your data from the database', 'error');
     }
 
-    if (leads)     DB.leads     = leads;
+    if (leads)     DB.leads     = leads.map(l => l.stage === 'Negotiation' ? { ...l, stage: 'Discussion' } : l);
     if (proposals) DB.proposals = proposals;
     if (clients)   DB.clients   = clients;
     if (contacts)  DB.contacts  = contacts;
@@ -344,7 +344,7 @@ function updateBadgeCounts() {
 // ══════════════════════════════════════════════════════
 // LEADS
 // ══════════════════════════════════════════════════════
-const STAGES = ['Enquiry', 'Proposal', 'Negotiation', 'Confirmed'];
+const STAGES = ['Enquiry', 'Proposal', 'Discussion', 'Confirmed'];
 
 function renderLeads() {
   STAGES.forEach(stage => {
@@ -1115,7 +1115,7 @@ function renderDashboard() {
     return diff >= 0 && diff <= 7;
   }).length;
 
-  const stageOrder = ['Enquiry','Proposal','Negotiation','Confirmed','Lost'];
+  const stageOrder = ['Enquiry','Proposal','Discussion','Confirmed','Lost'];
   const byStage = stageOrder.map(s => ({
     stage: s,
     count: DB.leads.filter(l => l.stage === s).length,
