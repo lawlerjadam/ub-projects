@@ -3258,3 +3258,15 @@ html, body {
 
 .idea-card-actions { flex-wrap: wrap; }
 .lead-card-actions { flex-wrap: wrap; }
+
+
+/* Thumbnails on lead and project cards */
+.card-thumb {
+  background: var(--ub-purple);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.card-thumb img.idea-thumb-img  { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card-thumb img.idea-thumb-logo { height: 62%; width: auto; max-width: 40%; object-fit: contain; opacity: 0.95; }
+.card-thumb--lead    { margin: -0.875rem -0.875rem 0.6rem; height: 72px; }
+.card-thumb--project { height: 130px; border-bottom: 1px solid var(--border); }

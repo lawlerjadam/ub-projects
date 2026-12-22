@@ -358,6 +358,7 @@ function renderLeads() {
 function leadCardHTML(lead) {
   return `
     <div class="lead-card" data-id="${lead.id}" onclick="editLead('${lead.id}')" style="cursor:pointer;">
+      <div class="card-thumb card-thumb--lead">${ideaThumbHTML(lead.image)}</div>
       <div class="lead-card-name">${lead.name}</div>
       <div class="lead-card-venue">${lead.venue || '—'}</div>
       ${typeBadge(lead.type)}
@@ -381,6 +382,7 @@ document.getElementById('new-lead-btn').addEventListener('click', () => {
   document.getElementById('lead-form').reset();
   updateProbabilityDisplay(50);
   document.getElementById('lead-modal-title').textContent = 'New Lead';
+  setFormImage('lead', null);
   openModal('lead-modal');
 });
 
@@ -398,6 +400,7 @@ document.getElementById('lead-form').addEventListener('submit', async (e) => {
     stage:      document.getElementById('lead-stage').value,
     source:      document.getElementById('lead-source').value.trim(),
     probability: parseInt(document.getElementById('lead-probability').value) || 0,
+    image:       formImages.lead || null,
     notes:      document.getElementById('lead-notes').value.trim(),
     created_at: new Date().toISOString(),
   };
@@ -428,6 +431,7 @@ window.editLead = (id) => {
   document.getElementById('lead-probability').value  = lead.probability ?? 50;
   updateProbabilityDisplay(lead.probability ?? 50);
   document.getElementById('lead-notes').value    = lead.notes || '';
+  setFormImage('lead', lead.image || null);
   openModal('lead-modal');
 };
 
@@ -830,6 +834,7 @@ function renderProjects() {
     const dates = p.start_date ? `${formatDate(p.start_date)}${p.end_date ? ' – ' + formatDate(p.end_date) : ''}` : '';
     return `
       <div class="project-card" data-id="${p.id}">
+        <div class="card-thumb card-thumb--project">${ideaThumbHTML(p.image)}</div>
         <div class="project-card-top">
           <div class="project-card-header">
             <div class="project-card-name">${p.name}</div>
@@ -860,6 +865,7 @@ document.getElementById('new-project-btn').addEventListener('click', () => {
   document.getElementById('project-id').value = '';
   document.getElementById('project-form').reset();
   document.getElementById('project-modal-title').textContent = 'New Project';
+  setFormImage('project', null);
   openModal('project-modal');
 });
 
@@ -880,6 +886,7 @@ document.getElementById('project-form').addEventListener('submit', async (e) => 
     brief:      document.getElementById('project-brief') ? document.getElementById('project-brief').value.trim() : '',
     start_date: document.getElementById('project-start').value || null,
     end_date:   document.getElementById('project-end').value || null,
+    image:      formImages.project || null,
     brief:      '',
     milestones: [],
     docs:       [],
@@ -918,6 +925,7 @@ window.editProject = (id) => {
   if (briefEl) briefEl.value = p.brief || '';
   document.getElementById('project-start').value  = p.start_date || '';
   document.getElementById('project-end').value    = p.end_date || '';
+  setFormImage('project', p.image || null);
   openModal('project-modal');
 };
 
@@ -1260,6 +1268,7 @@ window.convertProposalToProject = (proposalId) => {
   document.getElementById('project-form').dataset.fromProposal = proposalId;
 
   navigateTo('projects');
+  setFormImage('project', null);
   openModal('project-modal');
 };
 
@@ -1376,6 +1385,26 @@ document.getElementById('idea-image-input')?.addEventListener('change', async (e
 });
 document.getElementById('idea-image-remove')?.addEventListener('click', () => setIdeaImage(null));
 
+// Same image picker for the lead and project forms
+const formImages = { lead: null, project: null };
+function setFormImage(kind, dataUrl) {
+  formImages[kind] = dataUrl || null;
+  const prev = document.getElementById(`${kind}-image-preview`);
+  const rm   = document.getElementById(`${kind}-image-remove`);
+  if (prev) prev.innerHTML = ideaThumbHTML(formImages[kind]);
+  if (rm)   rm.hidden = !formImages[kind];
+}
+['lead', 'project'].forEach(kind => {
+  document.getElementById(`${kind}-image-input`)?.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try { setFormImage(kind, await resizeImageFile(file)); }
+    catch { showToast('Could not read that image', 'error'); }
+    e.target.value = '';
+  });
+  document.getElementById(`${kind}-image-remove`)?.addEventListener('click', () => setFormImage(kind, null));
+});
+
 document.getElementById('new-idea-btn').addEventListener('click', () => {
   document.getElementById('idea-modal-title').textContent = 'New Idea';
   document.getElementById('idea-form').reset();
@@ -1464,6 +1493,7 @@ function renderIdeas() {
       document.getElementById('lead-modal-title').textContent = 'Convert to Lead';
       document.getElementById('lead-form').dataset.editId = '';
       document.getElementById('lead-form').dataset.fromIdea = idea.id;
+      setFormImage('lead', idea.image || null);
       openModal('lead-modal');
       navigateTo('leads');
     });
@@ -1479,6 +1509,7 @@ function renderIdeas() {
       document.getElementById('project-brief').value = idea.notes || '';
       document.getElementById('project-modal-title').textContent = 'Convert to Project';
       document.getElementById('project-form').dataset.editId = '';
+      setFormImage('project', idea.image || null);
       openModal('project-modal');
       navigateTo('projects');
     });
@@ -1541,7 +1572,7 @@ document.addEventListener('click', (e) => {
 
 const fabActions = {
   'fab-new-idea':  () => { navigateTo('ideas'); document.getElementById('idea-form').reset(); document.getElementById('idea-form').dataset.editId = ''; setIdeaImage(null); document.getElementById('idea-modal-title').textContent = 'New Idea'; openModal('idea-modal'); },
-  'fab-new-lead':  () => { navigateTo('leads'); document.getElementById('lead-form').reset(); updateProbabilityDisplay(50); document.getElementById('lead-form').dataset.editId = ''; document.getElementById('lead-modal-title').textContent = 'New Lead'; openModal('lead-modal'); },
+  'fab-new-lead':  () => { navigateTo('leads'); document.getElementById('lead-form').reset(); updateProbabilityDisplay(50); document.getElementById('lead-form').dataset.editId = ''; setFormImage('lead', null); document.getElementById('lead-modal-title').textContent = 'New Lead'; openModal('lead-modal'); },
 };
 
 Object.entries(fabActions).forEach(([id, fn]) => {

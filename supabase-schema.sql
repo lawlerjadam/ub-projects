@@ -88,3 +88,7 @@ create table if not exists venues (
 alter table venues enable row level security;
 drop policy if exists "temp open access" on venues;
 create policy "temp open access" on venues for all to anon, authenticated using (true) with check (true);
+
+-- ── Images on leads and projects (added Dec 2026) ────
+alter table leads add column if not exists image text;
+alter table projects add column if not exists image text;
